@@ -13,7 +13,7 @@ RUN npm run build
 # ---------------------------------------------------------------------------------------------
 # 2. Restore and build the .NET solution (project files first so restore is cached)
 # ---------------------------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS api-build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props DisputePortal.slnx .editorconfig ./
 COPY src/DisputePortal.Domain/DisputePortal.Domain.csproj src/DisputePortal.Domain/
