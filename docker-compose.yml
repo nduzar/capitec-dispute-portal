@@ -1,0 +1,19 @@
+services:
+  dispute-portal:
+    build:
+      context: .
+      target: runtime
+    image: dispute-portal:latest
+    container_name: dispute-portal
+    ports:
+      - "8080:8080"
+    volumes:
+      - dispute-data:/app/data
+    environment:
+      # Simulated back-office timings (how quickly a new dispute is reviewed and decided).
+      DisputeProcessing__ReviewAfter: "00:00:20"
+      DisputeProcessing__DecisionAfter: "00:00:40"
+    restart: unless-stopped
+
+volumes:
+  dispute-data:

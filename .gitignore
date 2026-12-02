@@ -1,0 +1,42 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+coverage*/
+*.coverage
+*.trx
+
+# SQLite databases & data protection keys created at runtime
+*.db
+*.db-shm
+*.db-wal
+.data/
+
+# Node / frontend
+node_modules/
+web/dist/
+web/coverage/
+web/playwright-report/
+web/test-results/
+web/blob-report/
+web/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# SPA build copied into the API for local "production" runs
+src/DisputePortal.Api/wwwroot/
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*
+!.env.example

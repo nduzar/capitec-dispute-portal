@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore DisputePortal.slnx
+      - run: dotnet build DisputePortal.slnx -c Release --no-restore
+      - name: Test (domain, application, API integration, architecture) with coverage
+        run: >
+          dotnet test --solution DisputePortal.slnx -c Release --no-build
+          --coverage --coverage-output-format cobertura --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-coverage
+          path: TestResults/**/*.cobertura.xml
+
+  frontend:
+    name: Frontend · lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run test:e2e
+        working-directory: web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+
+  docker:
+    name: Docker image · build & smoke test
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t dispute-portal:ci .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name dispute-portal -p 8080:8080 dispute-portal:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/health/ready && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
+            -d '{"email":"thandi.mokoena@example.com","password":"Passw0rd!"}' \
+            http://localhost:8080/api/v1/auth/login
+          curl -fsS -b cookies.txt http://localhost:8080/api/v1/disputes/summary
+      - if: always()
+        run: docker logs dispute-portal
