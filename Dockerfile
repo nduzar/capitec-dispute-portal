@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------------------------
 # 1. Build the React SPA
 # ---------------------------------------------------------------------------------------------
-FROM node:24-alpine AS web-build
+FROM node:25-alpine AS web-build
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
